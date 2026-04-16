@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GridSense – Household Energy Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0f2f7;
+    --muted: #7a8099;
+    --accent: #00e5a0;
+    --accent2: #4f8ef7;
+    --accent3: #ff6b6b;
+    --accent4: #ffc847;
+    --accent5: #c77dff;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(20px);
+    background: rgba(13,15,20,0.85);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+  .nav-pill {
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.25);
+    color: var(--accent);
+    font-size: 12px; font-weight: 500;
+    padding: 4px 12px; border-radius: 20px;
+    letter-spacing: 0.3px;
+  }
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 64px 24px 48px;
+    max-width: 640px; margin: 0 auto;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(79,142,247,0.12);
+    border: 1px solid rgba(79,142,247,0.3);
+    color: var(--accent2);
+    font-size: 12px; font-weight: 500;
+    padding: 5px 14px; border-radius: 20px;
+    margin-bottom: 20px; letter-spacing: 0.4px;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: clamp(32px, 6vw, 52px);
+    line-height: 1.1; letter-spacing: -1px;
+    margin-bottom: 16px;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 16px; line-height: 1.7; }
+  /* ── LAYOUT ── */
+  .main { max-width: 1100px; margin: 0 auto; padding: 0 20px 80px; }
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 13px;
+    text-transform: uppercase; letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .card + .card, .card-gap { margin-top: 16px; }
+  /* ── ADD APPLIANCE PANEL ── */
+  .add-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  .add-panel h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 18px;
+    margin-bottom: 20px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 12px; align-items: end;
+  }
+  @media(max-width:700px){
+    .form-row { grid-template-columns: 1fr 1fr; }
+    .form-row .btn-add { grid-column: 1/-1; }
+  }
+  .field label {
+    display: block; font-size: 12px; font-weight: 500;
+    color: var(--muted); margin-bottom: 6px; letter-spacing: 0.3px;
+  }
+  .field { position: relative; }
+  input[type=text], input[type=number], select {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; padding: 10px 14px;
+    outline: none; transition: border-color .2s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus { border-color: rgba(0,229,160,0.5); }
+  input::placeholder { color: var(--muted); }
+  select option { background: var(--surface2); }
+  /* Autocomplete dropdown */
+  .autocomplete-list {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: var(--surface2);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: var(--radius-sm);
+    z-index: 200; max-height: 220px; overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .autocomplete-list:empty { display: none; }
+  .ac-item {
+    padding: 10px 14px; cursor: pointer; font-size: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    transition: background .15s;
+  }
+  .ac-item:hover, .ac-item.active { background: rgba(0,229,160,0.1); }
+  .ac-watt {
+    font-size: 12px; color: var(--accent);
+    background: rgba(0,229,160,0.1);
+    padding: 2px 8px; border-radius: 10px;
+  }
+  .btn-add {
+    background: var(--accent);
+    color: #0d0f14;
+    border: none; border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 14px;
+    padding: 10px 22px; cursor: pointer;
+    transition: opacity .2s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn-add:hover { opacity: 0.88; }
+  .btn-add:active { transform: scale(0.97); }
+  /* ── TARIFF PANEL ── */
+  .tariff-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-top: 16px;
+  }
+  @media(max-width:600px){ .tariff-row { grid-template-columns: 1fr; } }
+  /* ── APPLIANCE TABLE ── */
+  .table-wrap { overflow-x: auto; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 580px; }
+  thead th {
+    text-align: left; padding: 10px 14px;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { transition: background .15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.025); }
+  tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+  }
+  .badge-low { background: rgba(0,229,160,0.12); color: var(--accent); }
+  .badge-moderate { background: rgba(255,200,71,0.12); color: var(--accent4); }
+  .badge-high { background: rgba(255,107,107,0.12); color: var(--accent3); }
+  .btn-del {
+    background: rgba(255,107,107,0.1);
+    color: var(--accent3);
+    border: 1px solid rgba(255,107,107,0.2);
+    border-radius: 6px; padding: 4px 10px;
+    cursor: pointer; font-size:12px; font-weight: 500;
+    transition: background .15s;
+  }
+  .btn-del:hover { background: rgba(255,107,107,0.22); }
+  .empty-state {
+    text-align: center; padding: 48px 24px;
+    color: var(--muted); font-size: 15px;
+  }
+  .empty-state .big { font-size: 40px; margin-bottom: 12px; opacity: .4; }
+  /* ── SUMMARY CARDS ── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .sum-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .sum-label {
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .sum-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 28px; line-height: 1.1;
+  }
+  .sum-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .sum-accent { color: var(--accent); }
+  .sum-blue { color: var(--accent2); }
+  .sum-orange { color: var(--accent4); }
+  .sum-pink { color: var(--accent5); }
+  .sum-red { color: var(--accent3); }
+  /* ── CHARTS ── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 16px; margin-bottom: 16px;
+  }
+  @media(max-width:750px){ .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .chart-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600; font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .chart-sub { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  /* ── BREAKDOWN TABLE ── */
+  .breakdown-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .breakdown-table th {
+    text-align: left; padding: 8px 12px;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+  }
+  .breakdown-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .bar-bg { background: var(--surface2); border-radius: 4px; height: 6px; }
+  .bar-fill { border-radius: 4px; height: 6px; background: var(--accent2); }
+  /* ── SLAB TABLE ── */
+  .slab-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .slab-table th {
+    text-align: left; padding: 8px 10px;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+  }
+  .slab-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .slab-active { background: rgba(0,229,160,0.07); }
+  /* ── CARBON ── */
+  .carbon-info {
+    background: rgba(79,142,247,0.06);
+    border: 1px solid rgba(79,142,247,0.15);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px; font-size: 13px;
+    color: var(--muted); margin-top: 14px;
+    line-height: 1.7;
+  }
+  .carbon-info strong { color: var(--accent2); }
+  /* ── TOP CONSUMER ── */
+  .top-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .top-row:last-child { border-bottom: none; }
+  .top-rank {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 22px;
+    color: var(--muted); min-width: 32px;
+  }
+  .top-name { font-weight: 500; font-size: 14px; }
+  .top-kwh { font-size: 13px; color: var(--muted); }
+  .top-bar-wrap { flex: 1; }
+  .top-bar-bg { background: var(--surface2); border-radius: 4px; height: 8px; }
+  .top-bar-fill { border-radius: 4px; height: 8px; }
+  /* ── TOGGLE ── */
+  .toggle-row {
+    display: flex; gap: 8px; margin-bottom: 18px;
+  }
+  .toggle-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 16px;
+    font-size: 13px; font-weight: 500;
+    color: var(--muted); cursor: pointer;
+    transition: all .2s;
+  }
+  .toggle-btn.active {
+    background: rgba(0,229,160,0.12);
+    border-color: rgba(0,229,160,0.35);
+    color: var(--accent);
+  }
+  /* ── FOOTER BADGE ── */
+  .footer {
+    text-align: center; padding: 32px 24px;
+    border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 13px;
+  }
+  .footer strong { color: var(--text); }
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  /* ── CUSTOM LEGEND ── */
+  .legend-row {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; color: var(--muted);
+  }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Grid<span>Sense</span></div>
+  <span class="nav-pill">Karnataka · BESCOM · BEE</span>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">Household Energy Analyzer</div>
+  <h1>Know your power,<br/><em>cut your bill.</em></h1>
+  <p>Add your appliances, track real usage, and get instant energy cost & carbon insights — powered by BEE ratings and BESCOM slab tariffs.</p>
+</div>
+
+<div class="main">
+
+  <!-- ADD APPLIANCE -->
+  <div class="add-panel">
+    <h2>Add an Appliance</h2>
+    <div class="form-row">
+      <div class="field" id="acWrapper">
+        <label>Appliance Name</label>
+        <input type="text" id="appName" placeholder="e.g. Ceiling Fan, AC 1.5 Ton…" autocomplete="off"/>
+        <div class="autocomplete-list" id="acList"></div>
+      </div>
+      <div class="field">
+        <label>Wattage (W)</label>
+        <input type="number" id="appWatt" placeholder="e.g. 75" min="1" max="10000"/>
+      </div>
+      <div class="field">
+        <label>Hours / Day</label>
+        <input type="number" id="appHours" placeholder="e.g. 8" min="0.1" max="24" step="0.5"/>
+      </div>
+      <button class="btn-add" onclick="addAppliance()">+ Add</button>
+    </div>
+    <div style="margin-top:18px; padding-top:18px; border-top:1px solid var(--border);">
+      <div class="section-title" style="margin-bottom:12px;">Tariff & State Settings</div>
+      <div class="tariff-row">
+        <div class="field">
+          <label>Distribution Company (DISCOM)</label>
+          <select id="discom" onchange="updateTariff()">
+            <option value="BESCOM">BESCOM – Bengaluru (Default)</option>
+            <option value="MESCOM">MESCOM – Mangaluru</option>
+            <option value="HESCOM">HESCOM – Hubballi</option>
+            <option value="GESCOM">GESCOM – Kalaburagi</option>
+            <option value="CESC">CESC – Mysuru</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Consumer Category</label>
+          <select id="category">
+            <option value="domestic">Domestic (LT-2)</option>
+            <option value="commercial">Commercial (LT-3)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLIANCE LIST -->
+  <div class="card" style="margin-bottom:16px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+      <div class="section-title" style="margin-bottom:0;">Your Appliances</div>
+      <button class="btn-del" onclick="clearAll()" style="font-size:12px;">Clear All</button>
+    </div>
+    <div class="table-wrap">
+      <table id="appTable">
+        <thead>
+          <tr>
+            <th>Appliance</th>
+            <th>Wattage</th>
+            <th>Hrs/Day</th>
+            <th>kWh/Day</th>
+            <th>kWh/Month</th>
+            <th>Efficiency</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="appBody">
+          <tr><td colspan="7"><div class="empty-state"><div class="big">⚡</div>No appliances added yet. Start by adding one above.</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid" id="summaryGrid" style="display:none;">
+    <div class="sum-card">
+      <div class="sum-label">Daily Consumption</div>
+      <div class="sum-value sum-accent" id="sumDayKwh">0</div>
+      <div class="sum-sub">kWh per day</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">Monthly Consumption</div>
+      <div class="sum-value sum-blue" id="sumMonKwh">0</div>
+      <div class="sum-sub">kWh per month</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">Monthly Bill</div>
+      <div class="sum-value sum-orange" id="sumBill">₹0</div>
+      <div class="sum-sub" id="sumBillSub">BESCOM domestic slab</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">CO₂ Emissions</div>
+      <div class="sum-value sum-red" id="sumCo2">0</div>
+      <div class="sum-sub">kg CO₂ / month</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">Usage Level</div>
+      <div class="sum-value sum-pink" id="sumLevel">—</div>
+      <div class="sum-sub" id="sumLevelSub">—</div>
+    </div>
+  </div>
+
+  <!-- TOGGLE DAILY/MONTHLY -->
+  <div id="chartsSection" style="display:none;">
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="toggleDay" onclick="setView('day')">Daily View</button>
+      <button class="toggle-btn" id="toggleMon" onclick="setView('month')">Monthly View</button>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Energy Consumption by Appliance</div>
+        <div class="chart-sub" id="barSubtitle">kWh per day — sorted highest to lowest</div>
+        <div id="barLegend" class="legend-row"></div>
+        <div style="position:relative; width:100%;">
+          <canvas id="barChart" role="img" aria-label="Bar chart of energy consumption by appliance"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Share of Total Consumption</div>
+        <div class="chart-sub">Percentage of energy used per appliance</div>
+        <div id="pieLegend" class="legend-row"></div>
+        <div style="position:relative; width:100%; height:260px;">
+          <canvas id="pieChart" role="img" aria-label="Pie chart of appliance share in total consumption"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- BREAKDOWN + SLAB SIDE BY SIDE -->
+    <div class="charts-grid" style="margin-bottom:16px;">
+      <div class="chart-card">
+        <div class="chart-title">Monthly Cost Breakdown</div>
+        <div class="chart-sub">Per-appliance bill contribution</div>
+        <div id="breakdownBody"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">BESCOM Slab Tariff Reference</div>
+        <div class="chart-sub" id="slabTitle">Domestic LT-2 — FY 2024–25</div>
+        <table class="slab-table" id="slabTable"></table>
+        <div class="carbon-info" id="carbonInfo"></div>
+      </div>
+    </div>
+
+    <!-- TOP CONSUMERS -->
+    <div class="chart-card" style="margin-bottom:16px;">
+      <div class="chart-title">Top Energy Consumers</div>
+      <div class="chart-sub">Ranked by monthly kWh consumption</div>
+      <div id="topList"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">
+  <strong>GridSense</strong> · Data: BEE Standard Appliance Ratings &amp; BESCOM Tariff Order FY 2024–25<br/>
+  Karnataka Grid Emission Factor: 0.82 kg CO₂/kWh (CEA, Ministry of Power, India)
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+// BEE STANDARD APPLIANCE DATABASE
+// ──────────────────────────────────────────────
+const BEE_APPLIANCES = [
+  {name:"Ceiling Fan (5-Star BEE)",watts:35},
+  {name:"Ceiling Fan (Standard)",watts:75},
+  {name:"Table Fan",watts:50},
+  {name:"Exhaust Fan",watts:35},
+  {name:"Air Conditioner 0.75 Ton (5-Star)",watts:700},
+  {name:"Air Conditioner 1 Ton (5-Star)",watts:900},
+  {name:"Air Conditioner 1.5 Ton (5-Star)",watts:1400},
+  {name:"Air Conditioner 1.5 Ton (3-Star)",watts:1700},
+  {name:"Air Conditioner 2 Ton (5-Star)",watts:1800},
+  {name:"Air Conditioner 2 Ton (3-Star)",watts:2200},
+  {name:"Refrigerator 165L (5-Star BEE)",watts:100},
+  {name:"Refrigerator 250L (5-Star BEE)",watts:120},
+  {name:"Refrigerator 350L (5-Star BEE)",watts:145},
+  {name:"Refrigerator Double Door 500L",watts:170},
+  {name:"Washing Machine (Front Load 6kg)",watts:2000},
+  {name:"Washing Machine (Top Load 7kg)",watts:500},
+  {name:"Microwave Oven (20L)",watts:1200},
+  {name:"Microwave Oven (30L Convection)",watts:1800},
+  {name:"Electric Kettle",watts:1500},
+  {name:"Electric Iron (1000W)",watts:1000},
+  {name:"Electric Iron (750W)",watts:750},
+  {name:"Mixer / Grinder",watts:750},
+  {name:"Water Pump 0.5 HP",watts:370},
+  {name:"Water Pump 1 HP",watts:750},
+  {name:"Water Heater / Geyser 15L",watts:2000},
+  {name:"Water Heater / Geyser 25L",watts:2000},
+  {name:"Induction Cooktop (1500W)",watts:1500},
+  {name:"Induction Cooktop (2000W)",watts:2000},
+  {name:"Electric Stove / Hotplate",watts:1000},
+  {name:"LED Bulb 7W",watts:7},
+  {name:"LED Bulb 9W",watts:9},
+  {name:"LED Bulb 12W",watts:12},
+  {name:"LED Tube Light 20W",watts:20},
+  {name:"CFL Bulb 15W",watts:15},
+  {name:"Fluorescent Tube 40W",watts:40},
+  {name:"LED Streetlight (Outdoor 30W)",watts:30},
+  {name:"Television 32\" LED",watts:35},
+  {name:"Television 43\" LED",watts:60},
+  {name:"Television 55\" LED 4K",watts:80},
+  {name:"Television 65\" OLED",watts:120},
+  {name:"Desktop Computer",watts:200},
+  {name:"Laptop",watts:65},
+  {name:"Monitor 24\"",watts:25},
+  {name:"Wi-Fi Router",watts:10},
+  {name:"Set-Top Box (DTH)",watts:30},
+  {name:"Mobile Charger",watts:10},
+  {name:"Printer",watts:400},
+  {name:"Air Purifier",watts:50},
+  {name:"Vacuum Cleaner",watts:1200},
+  {name:"Hair Dryer",watts:1500},
+  {name:"Electric Oven / OTG 25L",watts:1500},
+  {name:"Dishwasher",watts:1800},
+  {name:"RO Water Purifier",watts:60},
+  {name:"CCTV Camera System (4 cam)",watts:40},
+  {name:"Room Heater (Oil-filled)",watts:2000},
+  {name:"Food Processor",watts:600},
+  {name:"Juicer",watts:500},
+  {name:"Coffee Maker",watts:900},
+  {name:"Toaster",watts:800},
+  {name:"Exhaust Hood (Kitchen)",watts:200},
+  {name:"Deep Freezer 200L",watts:150},
+  {name:"Water Cooler / Dispenser",watts:100},
+  {name:"Ceiling Light Fixture (30W)",watts:30},
+  {name:"Decorative LED Strip (5m)",watts:30},
+  {name:"Treadmill",watts:1500},
+];
+
+// ──────────────────────────────────────────────
+// BESCOM / KARNATAKA SLAB TARIFFS FY 2024-25
+// Source: KERC Tariff Order 2024
+// ──────────────────────────────────────────────
+const TARIFFS = {
+  BESCOM: {
+    domestic: {
+      slabs:[
+        {from:0,to:30,rate:0,fc:0,label:"0–30 units"},
+        {from:31,to:100,rate:3.15,fc:0,label:"31–100 units"},
+        {from:101,to:200,rate:5.75,fc:0,label:"101–200 units"},
+        {from:201,to:300,rate:7.10,fc:0,label:"201–300 units"},
+        {from:301,to:500,rate:8.00,fc:0,label:"301–500 units"},
+        {from:501,to:Infinity,rate:9.25,fc:0,label:"Above 500 units"},
+      ],
+      fixedCharge:0,
+      name:"BESCOM Domestic (LT-2) FY 2024–25"
+    },
+    commercial: {
+      slabs:[
+        {from:0,to:50,rate:5.50,fc:0,label:"0–50 units"},
+        {from:51,to:Infinity,rate:8.00,fc:0,label:"Above 50 units"},
+      ],
+      fixedCharge:70,
+      name:"BESCOM Commercial (LT-3) FY 2024–25"
+    }
+  },
+  MESCOM: {
+    domestic:{
+      slabs:[
+        {from:0,to:30,rate:0,fc:0,label:"0–30 units"},
+        {from:31,to:100,rate:3.15,fc:0,label:"31–100 units"},
+        {from:101,to:200,rate:5.75,fc:0,label:"101–200 units"},
+        {from:201,to:300,rate:7.10,fc:0,label:"201–300 units"},
+        {from:301,to:Infinity,rate:8.50,fc:0,label:"Above 300 units"},
+      ],
+      fixedCharge:0,
+      name:"MESCOM Domestic FY 2024–25"
+    },
+    commercial:{
+      slabs:[{from:0,to:Infinity,rate:7.50,fc:0,label:"All units"}],
+      fixedCharge:65,
+      name:"MESCOM Commercial FY 2024–25"
+    }
+  },
+  HESCOM: {
+    domestic:{
+      slabs:[
+        {from:0,to:30,rate:0,fc:0,label:"0–30 units"},
+        {from:31,to:100,rate:3.15,fc:0,label:"31–100 units"},
+        {from:101,to:200,rate:5.75,fc:0,label:"101–200 units"},
+        {from:201,to:Infinity,rate:7.50,fc:0,label:"Above 200 units"},
+      ],
+      fixedCharge:0,
+      name:"HESCOM Domestic FY 2024–25"
+    },
+    commercial:{
+      slabs:[{from:0,to:Infinity,rate:7.50,fc:0,label:"All units"}],
+      fixedCharge:65,
+      name:"HESCOM Commercial FY 2024–25"
+    }
+  },
+  GESCOM: {
+    domestic:{
+      slabs:[
+        {from:0,to:30,rate:0,fc:0,label:"0–30 units"},
+        {from:31,to:100,rate:3.15,fc:0,label:"31–100 units"},
+        {from:101,to:200,rate:5.75,fc:0,label:"101–200 units"},
+        {from:201,to:Infinity,rate:7.50,fc:0,label:"Above 200 units"},
+      ],
+      fixedCharge:0,
+      name:"GESCOM Domestic FY 2024–25"
+    },
+    commercial:{
+      slabs:[{from:0,to:Infinity,rate:7.50,fc:0,label:"All units"}],
+      fixedCharge:65,
+      name:"GESCOM Commercial FY 2024–25"
+    }
+  },
+  CESC: {
+    domestic:{
+      slabs:[
+        {from:0,to:30,rate:0,fc:0,label:"0–30 units"},
+        {from:31,to:100,rate:3.15,fc:0,label:"31–100 units"},
+        {from:101,to:200,rate:5.75,fc:0,label:"101–200 units"},
+        {from:201,to:Infinity,rate:7.50,fc:0,label:"Above 200 units"},
+      ],
+      fixedCharge:0,
+      name:"CESC Mysuru Domestic FY 2024–25"
+    },
+    commercial:{
+      slabs:[{from:0,to:Infinity,rate:7.50,fc:0,label:"All units"}],
+      fixedCharge:65,
+      name:"CESC Commercial FY 2024–25"
+    }
+  }
+};
+
+const EMISSION_FACTOR = 0.82; // kg CO2/kWh — CEA India grid 2023
+
+// CHART COLORS — vibrant palette
+const CHART_COLORS = [
+  "#00e5a0","#4f8ef7","#ff6b6b","#ffc847","#c77dff",
+  "#00c8e0","#ff9f43","#48dbfb","#ff6fd8","#54a0ff",
+  "#5f27cd","#01abc0","#ff4d4f","#ffd700","#7bed9f"
+];
+
+let appliances = [];
+let barChart = null, pieChart = null;
+let currentView = 'day';
+
+// ──────────────────────────────────────────────
+// AUTOCOMPLETE
+// ──────────────────────────────────────────────
+const nameInput = document.getElementById('appName');
+const acList = document.getElementById('acList');
+let acIndex = -1;
+
+nameInput.addEventListener('input', function(){
+  const q = this.value.trim().toLowerCase();
+  acList.innerHTML = '';
+  acIndex = -1;
+  if(!q) return;
+  const matches = BEE_APPLIANCES.filter(a => a.name.toLowerCase().includes(q)).slice(0,8);
+  matches.forEach((a,i) => {
+    const div = document.createElement('div');
+    div.className = 'ac-item';
+    div.innerHTML = `<span>${highlight(a.name, q)}</span><span class="ac-watt">${a.watts}W</span>`;
+    div.addEventListener('mousedown', (e)=>{
+      e.preventDefault();
+      selectAppliance(a);
+    });
+    acList.appendChild(div);
+  });
+});
+
+nameInput.addEventListener('keydown', function(e){
+  const items = acList.querySelectorAll('.ac-item');
+  if(e.key === 'ArrowDown'){ acIndex = Math.min(acIndex+1, items.length-1); highlightAc(items); e.preventDefault(); }
+  else if(e.key === 'ArrowUp'){ acIndex = Math.max(acIndex-1, 0); highlightAc(items); e.preventDefault(); }
+  else if(e.key === 'Enter' && acIndex>=0){ items[acIndex].dispatchEvent(new Event('mousedown')); e.preventDefault(); }
+  else if(e.key === 'Escape'){ acList.innerHTML = ''; }
+});
+
+document.addEventListener('click', (e)=>{ if(!e.target.closest('#acWrapper')) acList.innerHTML=''; });
+
+function highlightAc(items){
+  items.forEach((el,i)=>el.classList.toggle('active', i===acIndex));
+}
+function highlight(text, q){
+  return text.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi'), '<strong>$1</strong>');
+}
+function selectAppliance(a){
+  nameInput.value = a.name;
+  document.getElementById('appWatt').value = a.watts;
+  acList.innerHTML = '';
+  document.getElementById('appHours').focus();
+}
+
+// ──────────────────────────────────────────────
+// ADD / DELETE APPLIANCE
+// ──────────────────────────────────────────────
+function addAppliance(){
+  const name = nameInput.value.trim();
+  const watts = parseFloat(document.getElementById('appWatt').value);
+  const hours = parseFloat(document.getElementById('appHours').value);
+  if(!name){ alert('Please enter an appliance name.'); return; }
+  if(!watts || watts<=0){ alert('Please enter a valid wattage.'); return; }
+  if(!hours || hours<=0 || hours>24){ alert('Please enter hours per day (0.1 – 24).'); return; }
+  appliances.push({name, watts, hours, id: Date.now()});
+  nameInput.value=''; document.getElementById('appWatt').value=''; document.getElementById('appHours').value='';
+  acList.innerHTML='';
+  renderAll();
+}
+function deleteAppliance(id){
+  appliances = appliances.filter(a=>a.id!==id);
+  renderAll();
+}
+function clearAll(){
+  if(!appliances.length) return;
+  if(confirm('Remove all appliances?')){ appliances=[]; renderAll(); }
+}
+
+// ──────────────────────────────────────────────
+// TARIFF CALCULATOR — BESCOM SLAB
+// ──────────────────────────────────────────────
+function calcBill(kwh){
+  const discom = document.getElementById('discom').value;
+  const cat = document.getElementById('category').value;
+  const tariff = TARIFFS[discom][cat];
+  let bill = tariff.fixedCharge;
+  let remaining = kwh;
+  for(const s of tariff.slabs){
+    if(remaining <= 0) break;
+    const units = s.to === Infinity ? remaining : Math.min(remaining, s.to - s.from);
+    const take = Math.min(units, remaining);
+    bill += take * s.rate;
+    remaining -= take;
+  }
+  return bill;
+}
+
+function getTariffInfo(){
+  const discom = document.getElementById('discom').value;
+  const cat = document.getElementById('category').value;
+  return TARIFFS[discom][cat];
+}
+
+function updateTariff(){ renderAll(); }
+
+// ──────────────────────────────────────────────
+// EFFICIENCY LABEL
+// ──────────────────────────────────────────────
+function efficiencyLabel(kwhPerDay){
+  if(kwhPerDay < 1) return {label:'Low',cls:'badge-low'};
+  if(kwhPerDay < 3) return {label:'Moderate',cls:'badge-moderate'};
+  return {label:'High',cls:'badge-high'};
+}
+
+// ──────────────────────────────────────────────
+// RENDER ALL
+// ──────────────────────────────────────────────
+function renderAll(){
+  renderTable();
+  if(appliances.length){
+    document.getElementById('summaryGrid').style.display='grid';
+    document.getElementById('chartsSection').style.display='block';
+    renderSummary();
+    renderCharts();
+    renderBreakdown();
+    renderSlabTable();
+    renderTopConsumers();
+  } else {
+    document.getElementById('summaryGrid').style.display='none';
+    document.getElementById('chartsSection').style.display='none';
+  }
+}
+
+function renderTable(){
+  const body = document.getElementById('appBody');
+  if(!appliances.length){
+    body.innerHTML='<tr><td colspan="7"><div class="empty-state"><div class="big">⚡</div>No appliances added yet. Start by adding one above.</div></td></tr>';
+    return;
+  }
+  body.innerHTML = appliances.map(a=>{
+    const kwhDay = +(a.watts*a.hours/1000).toFixed(3);
+    const kwhMon = +(kwhDay*30).toFixed(2);
+    const eff = efficiencyLabel(kwhDay);
+    return `<tr>
+      <td><strong>${a.name}</strong></td>
+      <td>${a.watts} W</td>
+      <td>${a.hours} hrs</td>
+      <td>${kwhDay}</td>
+      <td>${kwhMon}</td>
+      <td><span class="badge ${eff.cls}">${eff.label}</span></td>
+      <td><button class="btn-del" onclick="deleteAppliance(${a.id})">Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSummary(){
+  const totalDayKwh = appliances.reduce((s,a)=>s+a.watts*a.hours/1000,0);
+  const totalMonKwh = totalDayKwh*30;
+  const bill = calcBill(totalMonKwh);
+  const co2 = totalMonKwh*EMISSION_FACTOR;
+  const discom = document.getElementById('discom').value;
+  const cat = document.getElementById('category').value;
+
+  let level, levelSub;
+  if(totalMonKwh<=100){level='Low';levelSub='Efficient household';}
+  else if(totalMonKwh<=300){level='Moderate';levelSub='Average consumption';}
+  else if(totalMonKwh<=500){level='High';levelSub='Above average';}
+  else{level='Very High';levelSub='Consider energy saving measures';}
+
+  document.getElementById('sumDayKwh').textContent = totalDayKwh.toFixed(2);
+  document.getElementById('sumMonKwh').textContent = totalMonKwh.toFixed(1);
+  document.getElementById('sumBill').textContent = '₹'+Math.round(bill).toLocaleString('en-IN');
+  document.getElementById('sumBillSub').textContent = discom+' '+cat+' slab';
+  document.getElementById('sumCo2').textContent = co2.toFixed(1);
+  document.getElementById('sumLevel').textContent = level;
+  document.getElementById('sumLevelSub').textContent = levelSub;
+}
+
+// ──────────────────────────────────────────────
+// CHARTS
+// ──────────────────────────────────────────────
+function setView(v){
+  currentView = v;
+  document.getElementById('toggleDay').classList.toggle('active',v==='day');
+  document.getElementById('toggleMon').classList.toggle('active',v==='month');
+  renderCharts();
+}
+
+function renderCharts(){
+  const sorted = [...appliances].sort((a,b)=>(b.watts*b.hours)-(a.watts*a.hours));
+  const labels = sorted.map(a=>a.name.length>22?a.name.substring(0,20)+'…':a.name);
+  const mult = currentView==='day'?1:30;
+  const values = sorted.map(a=>parseFloat((a.watts*a.hours/1000*mult).toFixed(3)));
+  const colors = sorted.map((_,i)=>CHART_COLORS[i%CHART_COLORS.length]);
+
+  document.getElementById('barSubtitle').textContent =
+    currentView==='day'?'kWh per day — sorted highest to lowest':'kWh per month — sorted highest to lowest';
+
+  // BAR CHART
+  const barH = Math.max(260, sorted.length*44+60);
+  document.getElementById('barChart').parentElement.style.height = barH+'px';
+
+  if(barChart){ barChart.destroy(); }
+  barChart = new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        label: currentView==='day'?'kWh/Day':'kWh/Month',
+        data:values,
+        backgroundColor: colors,
+        borderRadius:6,
+        borderSkipped:false,
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            label:ctx=>' '+ctx.raw+(currentView==='day'?' kWh/day':' kWh/month')
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{color:'rgba(255,255,255,0.05)'},
+          ticks:{color:'#7a8099',font:{size:11}}
+        },
+        y:{
+          grid:{display:false},
+          ticks:{color:'#f0f2f7',font:{size:12}}
+        }
+      }
+    }
+  });
+
+  // Bar legend
+  const barLeg = document.getElementById('barLegend');
+  barLeg.innerHTML = sorted.slice(0,5).map((a,i)=>`
+    <span class="legend-item">
+      <span class="legend-dot" style="background:${colors[i]}"></span>
+      ${a.name.length>18?a.name.substring(0,16)+'…':a.name}
+    </span>`).join('');
+
+  // PIE CHART
+  const total = values.reduce((s,v)=>s+v,0)||1;
+  if(pieChart){ pieChart.destroy(); }
+  pieChart = new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{
+      labels,
+      datasets:[{
+        data:values,
+        backgroundColor:colors,
+        borderColor:'#0d0f14',
+        borderWidth:3,
+        hoverOffset:10,
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      cutout:'55%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            label:ctx=>' '+ctx.label+': '+((ctx.raw/total)*100).toFixed(1)+'%'
+          }
+        }
+      }
+    }
+  });
+
+  // Pie legend
+  const pieLeg = document.getElementById('pieLegend');
+  pieLeg.innerHTML = sorted.map((a,i)=>`
+    <span class="legend-item">
+      <span class="legend-dot" style="background:${colors[i]}"></span>
+      ${((values[i]/total)*100).toFixed(0)}% ${a.name.length>15?a.name.substring(0,13)+'…':a.name}
+    </span>`).join('');
+}
+
+function renderBreakdown(){
+  const totalMonKwh = appliances.reduce((s,a)=>s+a.watts*a.hours/1000*30,0)||1;
+  const sorted = [...appliances].sort((a,b)=>(b.watts*b.hours)-(a.watts*a.hours));
+  const html = sorted.map((a,i)=>{
+    const kwh = a.watts*a.hours/1000*30;
+    const pct = (kwh/totalMonKwh*100);
+    const color = CHART_COLORS[i%CHART_COLORS.length];
+    const bill = calcBill(kwh);
+    return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+      <span style="min-width:12px;height:12px;border-radius:2px;background:${color};display:inline-block;flex-shrink:0;"></span>
+      <span style="flex:1;font-size:13px;">${a.name}</span>
+      <span style="font-size:13px;color:var(--muted);min-width:60px;text-align:right;">${kwh.toFixed(1)} kWh</span>
+      <span style="font-size:13px;font-weight:500;color:#ffc847;min-width:60px;text-align:right;">₹${Math.round(bill)}</span>
+      <div style="min-width:80px;">
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>
+        <span style="font-size:11px;color:var(--muted);">${pct.toFixed(1)}%</span>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('breakdownBody').innerHTML = html;
+}
+
+function renderSlabTable(){
+  const discom = document.getElementById('discom').value;
+  const cat = document.getElementById('category').value;
+  const tariff = getTariffInfo();
+  const totalMon = appliances.reduce((s,a)=>s+a.watts*a.hours/1000*30,0);
+  document.getElementById('slabTitle').textContent = tariff.name;
+
+  let tbl = '<tr><th>Units (kWh)</th><th>Rate (₹/unit)</th><th>Status</th></tr>';
+  tariff.slabs.forEach(s=>{
+    const active = totalMon >= s.from && (s.to===Infinity ? true : totalMon <= s.to);
+    tbl += `<tr class="${active?'slab-active':''}">
+      <td>${s.label}</td>
+      <td>${s.rate===0?'<span style="color:var(--accent)">Free</span>':'₹'+s.rate}</td>
+      <td>${active?'<span class="badge badge-low">Your range</span>':''}</td>
+    </tr>`;
+  });
+  if(tariff.fixedCharge>0){
+    tbl += `<tr><td colspan="2" style="color:var(--muted);font-size:12px;">Fixed charge: ₹${tariff.fixedCharge}/month</td><td></td></tr>`;
+  }
+  document.getElementById('slabTable').innerHTML = tbl;
+
+  const co2Month = totalMon*EMISSION_FACTOR;
+  const treesNeeded = (co2Month/21.7).toFixed(1);
+  document.getElementById('carbonInfo').innerHTML =
+    `<strong>Carbon Footprint</strong><br/>
+    Your estimated monthly CO₂ emission is <strong>${co2Month.toFixed(1)} kg</strong>.<br/>
+    Based on India's grid emission factor of <strong>0.82 kg CO₂/kWh</strong> (CEA, Ministry of Power 2023).<br/>
+    Equivalent to planting <strong>${treesNeeded} trees</strong> to offset monthly emissions.`;
+}
+
+function renderTopConsumers(){
+  const sorted = [...appliances]
+    .sort((a,b)=>(b.watts*b.hours)-(a.watts*a.hours))
+    .slice(0,5);
+  const maxKwh = sorted[0]? sorted[0].watts*sorted[0].hours/1000*30 : 1;
+  const rankColors = ["#ffc847","#c0c0c0","#cd7f32","#4f8ef7","#c77dff"];
+
+  document.getElementById('topList').innerHTML = sorted.map((a,i)=>{
+    const kwh = (a.watts*a.hours/1000*30).toFixed(1);
+    const pct = (kwh/maxKwh*100).toFixed(1);
+    return `<div class="top-row">
+      <div class="top-rank" style="color:${rankColors[i]}">#${i+1}</div>
+      <div style="flex:1;">
+        <div class="top-name">${a.name}</div>
+        <div class="top-kwh">${a.watts}W × ${a.hours} hrs/day = ${kwh} kWh/month</div>
+        <div class="top-bar-bg" style="margin-top:6px;">
+          <div class="top-bar-fill" style="width:${pct}%;background:${CHART_COLORS[i%CHART_COLORS.length]};"></div>
+        </div>
+      </div>
+      <div style="text-align:right;min-width:90px;">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:${CHART_COLORS[i%CHART_COLORS.length]}">${kwh}</div>
+        <div style="font-size:11px;color:var(--muted);">kWh/mo</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Trigger re-render on category change too
+document.getElementById('category').addEventListener('change', renderAll);
+</script>
+</body>
+</html>
